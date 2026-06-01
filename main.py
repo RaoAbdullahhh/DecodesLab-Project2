@@ -1,15 +1,6 @@
 #  PROJECT 2: Data Classification Using AI
 #  DecodeLabs Industrial Training Kit 
 
-# STEP 1: IMPORT LIBRARIES
-
-# Before I can do anything, I need to bring in the tools.
-#
-# numpy    → helps me work with numbers and arrays (like lists of data)
-# pandas   → lets me view data in a nice table format (like Excel in Python)
-# matplotlib & seaborn → used to draw charts and graphs
-# sklearn  → this is the main AI/ML library
-
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -31,10 +22,7 @@ print("=" * 60)
 print("  PROJECT 2: Data Classification Using AI")
 print("  DecodeLabs | My First KNN Model on Iris Dataset")
 print("=" * 60)
-
-
-# STEP 2: LOAD AND EXPLORE THE DATASET
-# 
+ 
 # It contains measurements of 150 iris flowers from 3 different species:
 #   - Setosa
 #   - Versicolor
@@ -49,12 +37,10 @@ print("=" * 60)
 
 iris = load_iris()
 
-# I convert the raw data into a pandas DataFrame so it's easier to read.
-# A DataFrame is basically a table with rows and columns.
 df = pd.DataFrame(data=iris.data, columns=iris.feature_names)
 df['species'] = iris.target  # 0, 1, or 2 (numbers representing species)
 
-# I'll also add a column with the actual species names so it's more readable
+
 df['species_name'] = df['species'].map({
     0: 'Setosa',
     1: 'Versicolor',
@@ -66,31 +52,18 @@ print(f"   Total rows & columns : {df.shape}  (150 flowers, 6 columns)")
 print(f"   Species in dataset   : {list(df['species_name'].unique())}")
 print(f"   Missing/null values  : {df.isnull().sum().sum()}  (0 is good - no missing data!)")
 
-# Let me peek at the first 5 rows to make sure it loaded correctly
 print("\n   First 5 rows of the dataset:")
 print(df.head().to_string())
 
-# I want to check if the dataset is balanced.
-# This is important because an imbalanced dataset can mislead accuracy scores.
 print("\n   How many flowers per species? (Ideally equal = 50 each):")
 print(df['species_name'].value_counts().to_string())
 
-# 
 print("\n   Basic statistics for each feature:")
 print(df.describe().round(2).to_string())
-# This tells me min, max, mean, std for each column.
-# If one feature has a very different scale than others, I'll need to scale later.
 
-
-#
-# STEP 3: SEPARATE FEATURES (X) AND TARGET (y)
-
-# In supervised learning, every sample has:
 #   X = the INPUT  - the measurements the model is allowed to see
 #   y = the OUTPUT - the correct answer I want the model to learn to predict
-#
-# Analogy: X is like the question paper, y is like the answer key.
-# The model studies the relationship between X and y during training.
+
 
 X = iris.data    # shape: (150, 4) → 150 flowers, 4 measurements each
 y = iris.target  # shape: (150,)   → 150 labels (0, 1, or 2)
@@ -100,24 +73,6 @@ print(f"   X (features) shape : {X.shape}  → 150 samples with 4 features each"
 print(f"   y (labels)   shape : {y.shape}  → 150 correct answers")
 print(f"   Unique labels in y : {np.unique(y)}  → 0=Setosa, 1=Versicolor, 2=Virginica")
 
-
-# 
-# STEP 4: FEATURE SCALING
-# 
-# This step confused me at first, but here's how I understood it:
-#
-# The KNN algorithm works by measuring the DISTANCE between data points.
-# Imagine feature A has values ranging from 0 to 8 (sepal length in cm),
-# and feature B has values ranging from 0 to 1000 (hypothetically).
-# When KNN calculates distance, feature B would completely DOMINATE
-# just because its numbers are bigger - even if feature A is more important!
-#
-# StandardScaler fixes this by rescaling every feature so that:
-#   - Mean  = 0
-#   - Standard Deviation = 1
-#
-# Now all 4 features are on the same scale and contribute equally.
-# This is called "normalization" or "standardization."
 
 scaler = StandardScaler()
 
@@ -129,25 +84,7 @@ X_scaled = scaler.fit_transform(X)
 print("\n\nSTEP 4: Feature Scaling Done (StandardScaler)")
 print(f"   BEFORE scaling → Column 0 mean: {X[:, 0].mean():.2f},  std: {X[:, 0].std():.2f}")
 print(f"   AFTER  scaling → Column 0 mean: {X_scaled[:, 0].mean():.4f}, std: {X_scaled[:, 0].std():.4f}")
-# This confirms the scaling worked correctly.
-
-
-# STEP 5: SPLIT DATA INTO TRAINING AND TESTING SETS
-
-# This is one of the most important steps in ML.
-# I cannot train and test on the same data - that would be like
-# giving a student the exam paper to memorize, then testing them
-# on the exact same paper. They'd score 100% but learn nothing!
-#
-# The standard approach:
-#   80% of data → Training set  (the model LEARNS from this)
-#   20% of data → Test set      (locked away, used only for final evaluation)
-#
-# Parameters I used:
-#   test_size=0.2    → 20% goes to testing, 80% to training
-#   random_state=42  → fixes the random shuffle so results are reproducible
-#   stratify=y       → makes sure each species is represented proportionally
-#                      in both train and test sets (keeps the 50/50/50 balance)
+# This confirms the scaling worked correctly
 
 X_train, X_test, y_train, y_test = train_test_split(
     X_scaled, y,
@@ -164,24 +101,6 @@ print(f"   Test  class distribution : {np.bincount(y_test)}   → each class has
 # Perfect! 40 of each in train, 10 of each in test. Stratify worked!
 
 
-
-# STEP 6: FIND THE BEST VALUE OF K
-
-# KNN needs me to choose a value for K - the number of neighbors
-# it looks at when making a decision (majority vote).
-#
-# But how do I choose K?
-#
-# K=1  - The model only looks at 1 nearest neighbor.
-#         Super sensitive to noisy/wrong data points. OVERFITTING.
-#
-# K=100-→ Looks at 100 neighbors. Way too many. The model becomes
-#          too general and ignores important local patterns. UNDERFITTING.
-#
-# The trick is to find the "sweet spot" - a K value where the
-# error rate is lowest. I do this by testing K from 1 to 20
-# and recording the error rate for each one.
-
 print("\n\nSTEP 6: Finding the Best K Value (Testing K = 1 to 20)")
 print("-" * 50)
 
@@ -194,28 +113,22 @@ for k in k_range:
     knn_temp.fit(X_train, y_train)
     y_pred_temp = knn_temp.predict(X_test)
 
-    # Error rate = 1 - accuracy  (how often it got it WRONG)
     error = 1 - accuracy_score(y_test, y_pred_temp)
     error_rates.append(error)
 
     print(f"   K = {k:2d}  |  Error Rate: {error:.4f}  |  Accuracy: {(1-error)*100:.2f}%")
 
-# Pick the K with the lowest error rate
 optimal_k = k_range[np.argmin(error_rates)]
 print(f"\n   Best K found = {optimal_k}  (this gives the lowest error rate)")
 
 
-# STEP 7: BUILD, TRAIN, AND PREDICT WITH THE FINAL MODEL
-# Now I use the best K I found above to build my actual model.
-#
-
-# Step 7a: INSTANTIATE - Create the model
+#  INSTANTIATE - Create the model
 model = KNeighborsClassifier(n_neighbors=optimal_k)
 
-# Step 7b: FIT - Train (memorize) the training data
+# FIT - Train (memorize) the training data
 model.fit(X_train, y_train)
 
-# Step 7c: PREDICT - Make predictions on the test set
+#  PREDICT - Make predictions on the test set
 y_pred = model.predict(X_test)
 
 print("\n\nSTEP 7: Model Trained and Predictions Made!")
@@ -232,33 +145,7 @@ for i in range(10):
 
 
 
-# STEP 8: EVALUATE MODEL PERFORMANCE
-# Now comes the honest check - how well did my model actually do?
-#
-# I use multiple metrics because accuracy ALONE can be misleading.
-# (The slides called this the "Accuracy Mirage")
-# For example: if 99% of data is class A and 1% is class B,
-# a model that always guesses A has 99% accuracy but is useless.
-#
-# So I look at:
-#
-# ACCURACY      - Overall % of correct predictions
-#
-# CONFUSION MATRIX 
-#   - TP (True Positive)  : Correctly predicted as positive
-#   - TN (True Negative)  : Correctly predicted as negative
-#   - FP (False Positive) : Predicted positive, actually negative (False Alarm)
-#   - FN (False Negative) : Predicted negative, actually positive (Missed Detection)
-#
-# PRECISION - Of all predicted as class X, how many actually were X?
-#             
-#
-# RECALL    - Of all actual class X, how many did the model find?
-#             (measures sensitivity - useful for medical diagnosis)
-#
-# F1 SCORE  - Harmonic mean of Precision and Recall.
-#             Best single number to judge a model fairly.
-
+#  EVALUATE MODEL PERFORMANCE
 accuracy = accuracy_score(y_test, y_pred)
 f1 = f1_score(y_test, y_pred, average='weighted')
 cm = confusion_matrix(y_test, y_pred)
@@ -276,8 +163,6 @@ print(f"   {'-'*48}")
 for i, row in enumerate(cm):
     print(f"   {class_names[i]:<14} {row[0]:>10} {row[1]:>12} {row[2]:>10}")
 
-# The diagonal (top-left to bottom-right) = correct predictions
-# Any number OFF the diagonal = a mistake the model made
 print("\n   (Numbers on the diagonal are correct predictions)")
 print("   (Numbers off the diagonal are mistakes)")
 
@@ -288,16 +173,7 @@ print(classification_report(y_test, y_pred, target_names=class_names))
 
 
 
-# STEP 9: VISUALIZATIONS
-
-# I create 4 charts to visually explain what happened.
-# Charts help me understand the model much better
-# than just staring at numbers.
-#
-# Chart 1: Error Rate vs K  → shows how I found the best K
-# Chart 2: Confusion Matrix  → shows where my model made mistakes
-# Chart 3: Feature Scatter   → shows WHY KNN works on this dataset
-# Chart 4: Test Predictions  → shows which test points were right/wrong
+#  VISUALIZATIONS
 
 print("\n\nSTEP 9: Creating Visualizations...")
 
@@ -308,8 +184,7 @@ fig.suptitle(
 )
 
 # --- Chart 1: Error Rate vs K ---
-# This is the chart that helped me decide which K to use.
-# The lowest point on the curve = the best K value.
+
 ax1 = axes[0, 0]
 ax1.plot(list(k_range), error_rates, marker='o', color='steelblue',
          linewidth=2, markersize=6, label='Error Rate')
@@ -322,9 +197,6 @@ ax1.legend()
 ax1.grid(True, alpha=0.3)
 
 # --- Chart 2: Confusion Matrix Heatmap ---
-# Darker blue = more predictions in that cell.
-# I want the diagonal to be dark (lots of correct predictions)
-# and everywhere else to be light (very few mistakes).
 ax2 = axes[0, 1]
 sns.heatmap(cm, annot=True, fmt='d', cmap='Blues',
             xticklabels=class_names, yticklabels=class_names, ax=ax2,
@@ -334,10 +206,7 @@ ax2.set_ylabel('Actual Species')
 ax2.set_xlabel('Predicted Species')
 
 # --- Chart 3: Feature Space Scatter Plot ---
-# This chart plots Petal Length vs Petal Width for all 150 flowers.
-# I can visually SEE why KNN works here - the 3 species form
-# clearly separate clusters in this 2D space!
-# Setosa is completely isolated. Versicolor and Virginica overlap slightly.
+
 ax3 = axes[1, 0]
 colors = ['#2196F3', '#FF9800', '#4CAF50']
 for i, (species, color) in enumerate(zip(class_names, colors)):
@@ -351,9 +220,7 @@ ax3.legend(title='Species')
 ax3.grid(True, alpha=0.3)
 
 # --- Chart 4: Test Set Prediction Results ---
-# This shows the 30 test flowers plotted in feature space.
-# Green dot = my model predicted correctly
-# Red dot   = my model got it wrong
+
 ax4 = axes[1, 1]
 correct = y_pred == y_test
 colors_pred = ['#4CAF50' if c else '#F44336' for c in correct]
@@ -383,15 +250,6 @@ print("   All 4 charts saved as: iris_knn_results.png")
 print("   (Check the same folder where this script is saved)")
 
 
-
-# STEP 10: PREDICT A BRAND NEW FLOWER
-# This is the coolest part for me! I can give the model
-# measurements of a flower it has NEVER seen before,
-# and it will tell me which species it probably belongs to.
-#
-#
-# I'll test with 3 different flowers to make sure it works:
-
 print("\n\nSTEP 10: Predicting New Flowers (Real-World Test)")
 print("=" * 55)
 
@@ -418,11 +276,6 @@ for flower_data, hint in test_flowers:
     for name, prob in zip(class_names, probabilities):
         bar = '#' * int(prob * 25)
         print(f"     {name:<12}: {prob*100:5.1f}%  [{bar}]")
-
-
-
-# FINAL SUMMARY
-# Let me summarize what I built and what I learned:
 
 print("\n\n" + "=" * 60)
 print("  PROJECT 2 - FINAL SUMMARY")
